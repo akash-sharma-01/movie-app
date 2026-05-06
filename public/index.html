@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Movie Catalog</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #1a1a2e; color: #eee; padding: 20px; }
+    h1 { text-align: center; color: #e94560; margin-bottom: 20px; }
+    
+    form { background: #16213e; padding: 20px; border-radius: 10px; margin-bottom: 30px; }
+    form h2 { margin-bottom: 15px; color: #0f3460; color: #a8dadc; }
+    form input { width: 100%; padding: 10px; margin: 6px 0; border-radius: 5px; border: none; background: #0f3460; color: #fff; }
+    form button { margin-top: 10px; padding: 10px 25px; background: #e94560; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+    form button:hover { background: #c73652; }
+
+    #movie-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+    .movie-card { background: #16213e; border-radius: 10px; padding: 15px; border-left: 4px solid #e94560; }
+    .movie-card h3 { color: #e94560; margin-bottom: 8px; }
+    .movie-card p { font-size: 14px; margin: 3px 0; color: #ccc; }
+    .card-actions { margin-top: 12px; display: flex; gap: 10px; align-items: center; }
+    .btn-delete { background: #e94560; color: white; border: none; padding: 6px 14px; border-radius: 5px; cursor: pointer; }
+    .btn-delete:hover { background: #c73652; }
+    .edit-input { padding: 5px; border-radius: 5px; border: 1px solid #0f3460; background: #0f3460; color: white; width: 60px; }
+    .btn-update { background: #0f3460; color: white; border: none; padding: 6px 14px; border-radius: 5px; cursor: pointer; }
+    .btn-update:hover { background: #1a5276; }
+  </style>
+</head>
+<body>
+
+  <h1>🎬 Movie Catalog</h1>
+
+  <!-- ADD MOVIE FORM -->
+  <form id="movie-form">
+    <h2>Add New Movie</h2>
+    <input type="text"   id="title"       placeholder="Title *" required />
+    <input type="text"   id="director"    placeholder="Director *" required />
+    <input type="text"   id="genre"       placeholder="Genre" />
+    <input type="number" id="releaseYear" placeholder="Release Year" />
+    <input type="number" id="rating"      placeholder="Rating (0-10)" min="0" max="10" />
+    <input type="number" id="duration"    placeholder="Duration (minutes)" />
+    <input type="text"   id="language"    placeholder="Language (default: English)" />
+    <button type="submit">➕ Add Movie</button>
+  </form>
+
+  <!-- MOVIE LIST -->
+  <div id="movie-list"></div>
+
+  <script>
+    const API = '/api/movies';
+
+    
+    async function loadMovies() {
+      const res = await fetch(API);
+      const movies = await res.json();
+      const list = document.getElementById('movie-list');
+      list.innerHTML = '';
+
+      movies.forEach(movie => {
+        const card = document.createElement('div');
+        card.className = 'movie-card';
+        card.innerHTML = `
+          <h3>${movie.title}</h3>
+          <p>🎬 Director: ${movie.director}</p>
+          <p>🎭 Genre: ${movie.genre || 'N/A'}</p>
+          <p>📅 Year: ${movie.releaseYear || 'N/A'}</p>
+          <p>⭐ Rating: ${movie.rating ?? 'N/A'}</p>
+          <p>⏱ Duration: ${movie.duration ? movie.duration + ' min' : 'N/A'}</p>
+          <p>🌐 Language: ${movie.language}</p>
+          <div class="card-actions">
+            <button class="btn-delete" onclick="deleteMovie('${movie._id}')">🗑 Delete</button>
+            <input class="edit-input" type="number" id="rating-${movie._id}" placeholder="Rating" min="0" max="10" />
+            <button class="btn-update" onclick="updateRating('${movie._id}')">✏️ Update</button>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    
+    document.getElementById('movie-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = {
+        title:       document.getElementById('title').value,
+        director:    document.getElementById('director').value,
+        genre:       document.getElementById('genre').value,
+        releaseYear: document.getElementById('releaseYear').value,
+        rating:      document.getElementById('rating').value,
+        duration:    document.getElementById('duration').value,
+        language:    document.getElementById('language').value || 'English'
+      };
+
+      await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+
+      e.target.reset();
+      loadMovies();
+    });
+
+    
+    async function deleteMovie(id) {
+      if (!confirm('Delete this movie?')) return;
+      await fetch(`${API}/${id}`, { method: 'DELETE' });
+      loadMovies();
+    }
+
+    
+    async function updateRating(id) {
+      const newRating = document.getElementById(`rating-${id}`).value;
+      if (!newRating) return alert('Enter a rating!');
+      await fetch(`${API}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rating: newRating })
+      });
+      loadMovies();
+    }
+
+    
+    loadMovies();
+  </script>
+</body>
+</html>
